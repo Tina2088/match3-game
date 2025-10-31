@@ -541,10 +541,17 @@ let game = null;
 
 // 界面控制函数
 function startGame() {
-    audioManager.playSound('click');
-    game = new Match3Game();
-    game.switchScreen('game-screen');
-    game.init();
+    try {
+        console.log('startGame 函数被调用');
+        audioManager.playSound('click');
+        game = new Match3Game();
+        game.switchScreen('game-screen');
+        game.init();
+        console.log('游戏初始化成功');
+    } catch (error) {
+        console.error('startGame 错误:', error);
+        alert('游戏启动失败: ' + error.message);
+    }
 }
 
 function pauseGame() {

@@ -40,7 +40,17 @@ class AudioManager {
 
     // 播放音效（使用Web Audio API生成简单音效）
     playSound(type) {
-        if (!this.soundEnabled || !this.audioContext) return;
+        if (!this.soundEnabled) return;
+
+        // 如果 audioContext 不存在，尝试创建
+        if (!this.audioContext) {
+            try {
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.warn('AudioContext 创建失败:', e);
+                return;
+            }
+        }
 
         const oscillator = this.audioContext.createOscillator();
         const gainNode = this.audioContext.createGain();

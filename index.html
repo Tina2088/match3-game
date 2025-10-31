@@ -331,7 +331,7 @@
                 <p class="text-xl text-white opacity-90">经典三消游戏</p>
             </div>
             <div class="flex flex-col gap-4">
-                <button class="btn btn-primary" onclick="startGame()">开始游戏</button>
+                <button class="btn btn-primary" onclick="startGame(); console.log('按钮被点击')">开始游戏</button>
                 <button class="btn btn-info" onclick="showLeaderboard()">排行榜</button>
                 <button class="btn btn-success" onclick="showSettings()">设置</button>
             </div>
@@ -438,5 +438,25 @@
 
     <script src="js/audio.js"></script>
     <script src="js/game.js"></script>
+    <script>
+        // 验证所有必要的函数都已加载
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log('页面 DOM 加载完成');
+            console.log('startGame 函数存在:', typeof startGame !== 'undefined');
+            console.log('audioManager 存在:', typeof audioManager !== 'undefined');
+            console.log('Match3Game 类存在:', typeof Match3Game !== 'undefined');
+
+            // 如果函数未定义，显示警告
+            if (typeof startGame === 'undefined') {
+                console.error('startGame 函数未定义！请检查 game.js 是否正确加载');
+                alert('游戏资源加载失败，请刷新页面重试');
+            }
+        });
+
+        // 添加全局错误处理
+        window.addEventListener('error', function(event) {
+            console.error('全局错误:', event.error);
+        });
+    </script>
 </body>
 </html>
