@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Tina消消乐游戏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        @keyframes slideInDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes slideOutUp {
+            from { transform: translateY(0); opacity: 1; }
+            to { transform: translateY(-100%); opacity: 0; }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .btn {
+            padding: 12px 40px;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        #game-board {
+            display: grid;
+            gap: 4px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell:hover {
+            transform: scale(1.05);
+        }
+
+        .cell.selected {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 3px #fff, 0 0 0 6px #667eea;
+        }
+
+        .cell.matched {
+            animation: matchAnimation 0.5s ease-out;
+        }
+
+        @keyframes matchAnimation {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3) rotate(10deg); opacity: 0.7; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .cell.falling {
+            animation: fallAnimation 0.3s ease-in;
+        }
+
+        @keyframes fallAnimation {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .cell-0 { background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%); color: white; }
+        .cell-1 { background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%); color: white; }
+        .cell-2 { background: linear-gradient(135deg, #FFD93D 0%, #F9A825 100%); color: white; }
+        .cell-3 { background: linear-gradient(135deg, #A8E6CF 0%, #3EECAC 100%); color: white; }
+        .cell-4 { background: linear-gradient(135deg, #95E1D3 0%, #38ADA9 100%); color: white; }
+        .cell-5 { background: linear-gradient(135deg, #FFA07A 0%, #FF7F50 100%); color: white; }
+
+        .info-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 15px 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: slideInDown 0.3s ease-out;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            border-radius: 5px;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: particleFloat 1s ease-out forwards;
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .cell {
+                font-size: 20px;
+            }
+            .btn {
+                padding: 10px 30px;
+                font-size: 16px;
+            }
+            .info-value {
+                font-size: 20px;
+            }
+        }
+
+        .tutorial-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            display: none;
+        }
+
+        .tutorial-overlay.active {
+            display: block;
+        }
+
+        .tutorial-pointer {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px solid #FFD700;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+            pointer-events: none;
+        }
+
+        .tutorial-text {
+            position: absolute;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            color: #333;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            max-width: 250px;
+        }
+
+        .leaderboard-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .leaderboard-item:nth-child(1) { background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); color: white; }
+        .leaderboard-item:nth-child(2) { background: linear-gradient(135deg, #C0C0C0 0%, #808080 100%); color: white; }
+        .leaderboard-item:nth-child(3) { background: linear-gradient(135deg, #CD7F32 0%, #8B4513 100%); color: white; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 开始界面 -->
+        <div id="start-screen" class="screen active flex-col items-center justify-center">
+            <div class="text-center mb-8">
+                <h1 class="text-6xl font-bold text-white mb-4" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">Tina消消乐</h1>
+                <p class="text-xl text-white opacity-90">经典三消游戏</p>
+            </div>
+            <div class="flex flex-col gap-4">
+                <button class="btn btn-primary" onclick="startGame()">开始游戏</button>
+                <button class="btn btn-info" onclick="showLeaderboard()">排行榜</button>
+                <button class="btn btn-success" onclick="showSettings()">设置</button>
+            </div>
+        </div>
+
+        <!-- 游戏界面 -->
+        <div id="game-screen" class="screen flex-col items-center justify-center p-4">
+            <div class="w-full max-w-md mb-4">
+                <div class="info-panel">
+                    <div class="info-item">
+                        <div class="info-label">关卡</div>
+                        <div class="info-value" id="level-display">1</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">分数</div>
+                        <div class="info-value" id="score-display">0</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">目标</div>
+                        <div class="info-value" id="target-display">1000</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">步数</div>
+                        <div class="info-value" id="moves-display">30</div>
+                    </div>
+                </div>
+                <div class="progress-bar mt-4">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="game-board"></div>
+
+            <div class="flex gap-4 mt-4">
+                <button class="btn btn-info" onclick="pauseGame()">暂停</button>
+                <button class="btn btn-success" onclick="quitGame()">退出</button>
+            </div>
+
+            <!-- 新手引导遮罩 -->
+            <div class="tutorial-overlay" id="tutorial-overlay">
+                <div class="tutorial-pointer" id="tutorial-pointer"></div>
+                <div class="tutorial-text" id="tutorial-text"></div>
+            </div>
+        </div>
+
+        <!-- 结算界面 -->
+        <div id="result-screen" class="screen flex-col items-center justify-center">
+            <div class="modal-content">
+                <h2 class="text-3xl font-bold mb-4" id="result-title">关卡完成！</h2>
+                <div class="text-6xl mb-4" id="result-emoji">🎉</div>
+                <div class="mb-6">
+                    <p class="text-gray-600 mb-2">你的分数</p>
+                    <p class="text-5xl font-bold text-purple-600" id="final-score">0</p>
+                </div>
+                <div class="flex flex-col gap-3">
+                    <button class="btn btn-primary" onclick="nextLevel()">下一关</button>
+                    <button class="btn btn-info" onclick="restartLevel()">重玩本关</button>
+                    <button class="btn btn-success" onclick="backToStart()">返回主菜单</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 暂停模态框 -->
+        <div class="modal" id="pause-modal">
+            <div class="modal-content">
+                <h2 class="text-3xl font-bold mb-6">游戏暂停</h2>
+                <div class="flex flex-col gap-3">
+                    <button class="btn btn-primary" onclick="resumeGame()">继续游戏</button>
+                    <button class="btn btn-info" onclick="restartLevel()">重新开始</button>
+                    <button class="btn btn-success" onclick="backToStart()">返回主菜单</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 排行榜模态框 -->
+        <div class="modal" id="leaderboard-modal">
+            <div class="modal-content">
+                <h2 class="text-3xl font-bold mb-4">排行榜 🏆</h2>
+                <div class="leaderboard-list" id="leaderboard-list">
+                    <!-- 排行榜内容将动态生成 -->
+                </div>
+                <button class="btn btn-info mt-4" onclick="closeLeaderboard()">关闭</button>
+            </div>
+        </div>
+
+        <!-- 设置模态框 -->
+        <div class="modal" id="settings-modal">
+            <div class="modal-content">
+                <h2 class="text-3xl font-bold mb-4">设置 ⚙️</h2>
+                <div class="text-left mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <label class="text-lg">音效</label>
+                        <input type="checkbox" id="sound-toggle" class="w-6 h-6" checked>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <label class="text-lg">音乐</label>
+                        <input type="checkbox" id="music-toggle" class="w-6 h-6" checked>
+                    </div>
+                </div>
+                <button class="btn btn-info" onclick="closeSettings()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/audio.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

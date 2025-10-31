@@ -1,0 +1,20 @@
+{
+  "name": "tina-match3-game",
+  "version": "1.0.0",
+  "description": "Tina消消乐游戏 - 一个高品质的 H5 消消乐网页游戏",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx http-server -p 8000 -o",
+    "preview": "npx http-server -p 8000"
+  },
+  "keywords": [
+    "game",
+    "match3",
+    "html5",
+    "puzzle",
+    "消消乐"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {}
+}
